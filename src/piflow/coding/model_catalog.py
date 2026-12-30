@@ -609,6 +609,8 @@ def resolve_initial_llm(
 
     if not provider:
         return None
+    if not api_key and provider != "antigravity":
+        return None
 
     config = Config(
         provider=provider,

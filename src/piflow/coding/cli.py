@@ -38,9 +38,14 @@ def find_tui_entry() -> Path | None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Main CLI entrypoint bridging to the Pi-TUI frontend."""
+    """Main CLI entrypoint: dispatches `piflow ui` to the local studio or bridges to Pi-TUI."""
     if argv is None:
         argv = sys.argv[1:]
+
+    if argv and argv[0] == "ui":
+        from piflow.coding.web_server import web_cli_main
+
+        return web_cli_main(argv[1:])
 
     node_bin = shutil.which("node")
     if not node_bin:

@@ -8,7 +8,18 @@ from piflow.coding.mutation_queue import FileMutationQueue
 from piflow.coding.paths import AgentPaths
 from piflow.coding.permissions import PermissionGate, PermissionMode, PermissionRequest
 from piflow.coding.prompt import build_default_coding_prompt
-from piflow.coding.settings import CompactionSettings, Settings, load_settings, save_settings
+from piflow.coding.settings import (
+    CompactionSettings,
+    Settings,
+    SettingsDiagnostic,
+    SettingsValidationError,
+    export_settings_schema,
+    inspect_settings,
+    load_settings,
+    save_raw_settings_layer,
+    save_settings,
+    update_settings_field,
+)
 from piflow.coding.tools import (
     EditBlock,
     build_coding_tools,
@@ -29,8 +40,14 @@ __all__ = [
     "FileReferenceParser",
     "MacroEngine",
     "Settings",
+    "SettingsDiagnostic",
+    "SettingsValidationError",
+    "export_settings_schema",
+    "inspect_settings",
     "load_settings",
+    "save_raw_settings_layer",
     "save_settings",
+    "update_settings_field",
     "build_coding_tools",
     "build_default_coding_prompt",
     "FileMutationQueue",

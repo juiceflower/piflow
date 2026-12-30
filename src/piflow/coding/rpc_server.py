@@ -9,6 +9,7 @@ import logging
 import os
 import sys
 import threading
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any, TextIO
 
@@ -62,6 +63,7 @@ class RpcServer(SessionRpcMixin, ModelRpcMixin, SystemRpcMixin):
         agent: CodingAgent | None = None,
         llm: Any | None = None,
         paths: AgentPaths | None = None,
+        emit_to_stdout: bool = True,
     ):
         self.stdin = stdin or sys.stdin
         self.stdout = stdout or sys.stdout
@@ -69,6 +71,8 @@ class RpcServer(SessionRpcMixin, ModelRpcMixin, SystemRpcMixin):
         self.agent = agent
         self.llm = llm
         self.paths = paths
+        self.emit_to_stdout = emit_to_stdout
+        self._notification_listeners: list[Callable[[str, dict[str, Any]], None]] = []
         self.macro_engine: MacroEngine = MacroEngine(
             workspace=agent.workspace if agent else None,
             paths=paths,
@@ -110,8 +114,20 @@ class RpcServer(SessionRpcMixin, ModelRpcMixin, SystemRpcMixin):
         """检查当前是否有活跃的模型推理/Prompt 任务正在执行。"""
         return self._is_prompt_running
 
+    def add_notification_listener(self, listener: Callable[[str, dict[str, Any]], None]) -> None:
+        """注册无传输耦合的通知监听回调（供 HTTP/SSE/WebSocket 传输层订阅事件流）。"""
+        if listener not in self._notification_listeners:
+            self._notification_listeners.append(listener)
+
+    def remove_notification_listener(self, listener: Callable[[str, dict[str, Any]], None]) -> None:
+        """移除已注册的通知监听回调。"""
+        if listener in self._notification_listeners:
+            self._notification_listeners.remove(listener)
+
     def emit_json(self, payload: dict[str, Any]) -> None:
-        """向 stdout 写入单行 JSON 并强制 flush。"""
+        """向 stdout 写入单行 JSON 并强制 flush（无头 HTTP 模式下可关闭 stdout 写入）。"""
+        if not self.emit_to_stdout:
+            return
         line = json.dumps(payload, ensure_ascii=False)
         with self._write_lock:
             try:
@@ -124,7 +140,12 @@ class RpcServer(SessionRpcMixin, ModelRpcMixin, SystemRpcMixin):
                 self.stdout.flush()
 
     def send_notification(self, method: str, params: dict[str, Any]) -> None:
-        """向客户端发送单向通知 (如 event)。"""
+        """向客户端发送单向通知 (如 event)，并广播给所有注册的传输监听器。"""
+        for listener in list(self._notification_listeners):
+            try:
+                listener(method, params)
+            except Exception:
+                logger.debug("Notification listener failed", exc_info=True)
         self.emit_json(
             {
                 "jsonrpc": "2.0",
@@ -472,7 +493,11 @@ class RpcServer(SessionRpcMixin, ModelRpcMixin, SystemRpcMixin):
             "auth_logout": self._handle_auth_logout,
             "resource_reload": self._handle_resource_reload,
             "settings_get": self._handle_settings_get,
+            "settings_inspect": self._handle_settings_inspect,
+            "settings_schema": self._handle_settings_schema,
             "settings_set": self._handle_settings_set,
+            "settings_reset_field": self._handle_settings_reset_field,
+            "settings_save_raw": self._handle_settings_save_raw,
             "trust_set": self._handle_trust_set,
             "debug_dump": self._handle_debug_dump,
             "shutdown": self._handle_shutdown,
@@ -529,7 +554,7 @@ class RpcServer(SessionRpcMixin, ModelRpcMixin, SystemRpcMixin):
 
 
 async def main() -> None:
-    parser = argparse.ArgumentParser(description="my-coding-agent stdio JSON-RPC server")
+    parser = argparse.ArgumentParser(description="piflow stdio JSON-RPC server")
     parser.add_argument("-w", "--workspace", default=".", help="工作区路径")
     parser.add_argument("-m", "--model", default=None, help="LLM 模型标识符")
     parser.add_argument("-c", "--continue", dest="continue_session", action="store_true", help="续接最近一次会话")

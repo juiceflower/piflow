@@ -16,7 +16,14 @@ from piflow.coding.model_catalog import switch_llm_model
 from piflow.coding.prompt import build_default_coding_prompt
 from piflow.coding.resource_scanner import get_all_skill_dirs, scan_loaded_resources
 from piflow.coding.rpc.decorators import require_agent
-from piflow.coding.settings import load_settings, save_settings
+from piflow.coding.settings import (
+    SettingsValidationError,
+    export_settings_schema,
+    inspect_settings,
+    load_settings,
+    save_raw_settings_layer,
+    update_settings_field,
+)
 from piflow.coding.tracer import export_debug_dump
 
 
@@ -193,8 +200,7 @@ class SystemRpcMixin:
     def _handle_settings_get(self, req_id: Any, params: dict[str, Any]) -> dict[str, Any]:
         paths = self.paths or AgentPaths()
         ws = Path(self.agent.workspace if self.agent else ".").resolve()
-        if self.settings is None:
-            self.settings = load_settings(paths, cwd=ws)
+        self.settings = load_settings(paths, cwd=ws)
 
         return self.send_response(
             req_id,
@@ -208,31 +214,69 @@ class SystemRpcMixin:
             },
         )
 
+    def _handle_settings_inspect(self, req_id: Any, params: dict[str, Any]) -> dict[str, Any]:
+        paths = self.paths or AgentPaths()
+        ws = Path(self.agent.workspace if self.agent else params.get("workspace", ".")).resolve()
+        snapshot = inspect_settings(paths, cwd=ws, schema_id=params.get("schema_id"))
+        self.settings = load_settings(paths, cwd=ws)
+        return self.send_response(req_id, result={"status": "ok", **snapshot})
+
+    def _handle_settings_schema(self, req_id: Any, params: dict[str, Any]) -> dict[str, Any]:
+        schema = export_settings_schema(schema_id=params.get("schema_id"))
+        return self.send_response(req_id, result={"status": "ok", "schema": schema})
+
     def _handle_settings_set(self, req_id: Any, params: dict[str, Any]) -> dict[str, Any]:
         paths = self.paths or AgentPaths()
         ws = Path(self.agent.workspace if self.agent else ".").resolve()
-        if self.settings is None:
-            self.settings = load_settings(paths, cwd=ws)
 
         scope = params.get("scope", "global")
-        target_path = paths.project_settings_path(ws) if scope == "project" else paths.settings_path
-        target_path.parent.mkdir(parents=True, exist_ok=True)
+        if scope not in ("global", "project"):
+            return self.send_response(
+                req_id,
+                error={"code": -32602, "message": f"Invalid scope '{scope}'. Expected 'global' or 'project'."},
+            )
 
         updated_fields: dict[str, Any] = {}
-        for key in [
-            "default_model",
-            "default_provider",
-            "default_thinking_level",
-            "default_permission_mode",
-            "theme",
-            "auto_compact",
-        ]:
-            if key in params:
-                val = params[key]
-                setattr(self.settings, key, val)
-                updated_fields[key] = val
+        try:
+            # 支持新格式 {scope, path, value, unset?} 与旧平铺格式 {default_model: ..., theme: ...}
+            if "path" in params and isinstance(params["path"], str):
+                field_path = params["path"]
+                unset = bool(params.get("unset", False))
+                snapshot = update_settings_field(
+                    paths,
+                    ws,
+                    scope=scope,
+                    field_path=field_path,
+                    value=params.get("value"),
+                    unset=unset,
+                )
+                updated_fields[field_path] = None if unset else params.get("value")
+            else:
+                snapshot = inspect_settings(paths, cwd=ws)
+                for key, val in params.items():
+                    if key in ("scope", "schema_id"):
+                        continue
+                    # 兼容历史错误键名 auto_compact -> compaction.enabled
+                    target_key = "compaction.enabled" if key == "auto_compact" else key
+                    snapshot = update_settings_field(
+                        paths,
+                        ws,
+                        scope=scope,
+                        field_path=target_key,
+                        value=val,
+                    )
+                    updated_fields[key] = val
+        except SettingsValidationError as exc:
+            return self.send_response(
+                req_id,
+                error={
+                    "code": -32602,
+                    "message": str(exc),
+                    "data": {"diagnostics": [d.to_dict() for d in exc.diagnostics]},
+                },
+            )
 
-        save_settings(self.settings, target_path)
+        self.settings = load_settings(paths, cwd=ws)
 
         return self.send_response(
             req_id,
@@ -240,8 +284,57 @@ class SystemRpcMixin:
                 "status": "ok",
                 "updated": updated_fields,
                 "settings": self.settings.model_dump(),
+                "inspection": snapshot,
             },
         )
+
+    def _handle_settings_reset_field(self, req_id: Any, params: dict[str, Any]) -> dict[str, Any]:
+        paths = self.paths or AgentPaths()
+        ws = Path(self.agent.workspace if self.agent else ".").resolve()
+        scope = params.get("scope", "global")
+        field_path = params.get("path")
+        if not isinstance(field_path, str) or not field_path.strip():
+            return self.send_response(
+                req_id,
+                error={"code": -32602, "message": "Missing 'path' parameter"},
+            )
+        try:
+            snapshot = update_settings_field(paths, ws, scope=scope, field_path=field_path, unset=True)
+        except SettingsValidationError as exc:
+            return self.send_response(
+                req_id,
+                error={
+                    "code": -32602,
+                    "message": str(exc),
+                    "data": {"diagnostics": [d.to_dict() for d in exc.diagnostics]},
+                },
+            )
+        self.settings = load_settings(paths, cwd=ws)
+        return self.send_response(req_id, result={"status": "ok", **snapshot})
+
+    def _handle_settings_save_raw(self, req_id: Any, params: dict[str, Any]) -> dict[str, Any]:
+        paths = self.paths or AgentPaths()
+        ws = Path(self.agent.workspace if self.agent else ".").resolve()
+        scope = params.get("scope", "global")
+        raw_text = params.get("rawText") if "rawText" in params else params.get("raw_text")
+        if not isinstance(raw_text, str):
+            return self.send_response(
+                req_id,
+                error={"code": -32602, "message": "Missing 'rawText' string parameter"},
+            )
+        try:
+            snapshot = save_raw_settings_layer(paths, ws, scope=scope, raw_text=raw_text)
+        except SettingsValidationError as exc:
+            return self.send_response(
+                req_id,
+                error={
+                    "code": -32602,
+                    "message": str(exc),
+                    "data": {"diagnostics": [d.to_dict() for d in exc.diagnostics]},
+                },
+            )
+        self.settings = load_settings(paths, cwd=ws)
+        return self.send_response(req_id, result={"status": "ok", **snapshot})
 
     def _handle_trust_set(self, req_id: Any, params: dict[str, Any]) -> dict[str, Any]:
         paths = self.paths or AgentPaths()

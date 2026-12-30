@@ -7,11 +7,14 @@
     "piflow": "piflow-tui/bin/piflow.js"
   },
   "workspaces": [
-    "piflow-tui"
+    "piflow-tui",
+    "piflow-web"
   ],
   "scripts": {
     "start": "node piflow-tui/bin/piflow.js",
     "build": "npm run build --prefix piflow-tui",
+    "build:web": "npm run build --prefix piflow-web",
+    "dev:web": "npm run dev --prefix piflow-web",
     "test": "npm test --prefix piflow-tui",
     "prepack": "npm run build --prefix piflow-tui"
   },

@@ -113,15 +113,20 @@ class ModelRpcMixin:
         os.environ[key_name] = key
         auth_mgr.set_api_key(provider=provider, key=key)
 
-        # 3. 若当前模型正在使用该提供商，立刻原地热更新当前活跃模型实例
-        if self.agent and getattr(self.agent, "llm", None):
-            current_prov = getattr(getattr(self.agent.llm, "config", None), "provider", None)
-            if current_prov == provider:
+        # 3. 若当前模型正在使用该提供商（或尚未绑定活跃 LLM），立刻原地热更新活跃模型实例
+        if self.agent:
+            active_llm = getattr(self.agent, "llm", None)
+            current_prov = getattr(getattr(active_llm, "config", None), "provider", None) if active_llm else None
+            if active_llm is None or current_prov == provider:
                 current_model = self._get_current_model_name()
+                if current_model == "default":
+                    current_model = (
+                        self.settings.default_model if self.settings else "deepseek-chat"
+                    )
                 new_llm, _, _, _ = switch_llm_model(
-                    current_llm=self.agent.llm,
+                    current_llm=active_llm,
                     raw_model=current_model,
-                    provider=current_prov,
+                    provider=provider,
                     paths=paths,
                     auth_mgr=auth_mgr,
                     default_provider=self.settings.default_provider if self.settings else "openai",
