@@ -1,0 +1,44 @@
+{
+  "name": "piflow",
+  "version": "0.1.0",
+  "description": "Minimalist Pi-style coding agent framework and interactive CLI",
+  "type": "module",
+  "bin": {
+    "piflow": "piflow-tui/bin/piflow.js"
+  },
+  "workspaces": [
+    "piflow-tui"
+  ],
+  "scripts": {
+    "start": "node piflow-tui/bin/piflow.js",
+    "build": "npm run build --prefix piflow-tui",
+    "test": "npm test --prefix piflow-tui",
+    "prepack": "npm run build --prefix piflow-tui"
+  },
+  "files": [
+    "piflow-tui/dist",
+    "piflow-tui/bin",
+    "piflow-tui/package.json",
+    "src/**/*.py",
+    "pyproject.toml",
+    "README.md"
+  ],
+  "keywords": [
+    "ai",
+    "agent",
+    "coding-agent",
+    "piflow",
+    "tui",
+    "terminal",
+    "pi"
+  ],
+  "dependencies": {
+    "@earendil-works/pi-tui": "^0.85.1",
+    "chalk": "^5.4.1",
+    "marked": "^15.0.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "typescript": "^5.8.2"
+  }
+}
