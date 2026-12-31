@@ -1,44 +1,30 @@
 {
   "name": "piflow",
-  "version": "0.1.0",
-  "description": "Minimalist Pi-style coding agent framework and interactive CLI",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Transparent, plugin-first TypeScript AI Agent Harness with Prompt/Context Inspector and Dual-Mode Studio",
   "type": "module",
-  "bin": {
-    "piflow": "piflow-tui/bin/piflow.js"
+  "engines": {
+    "node": ">=22.0.0"
   },
   "workspaces": [
-    "piflow-tui"
+    "packages/*"
   ],
   "scripts": {
-    "start": "node piflow-tui/bin/piflow.js",
-    "build": "npm run build --prefix piflow-tui",
-    "test": "npm test --prefix piflow-tui",
-    "prepack": "npm run build --prefix piflow-tui"
-  },
-  "files": [
-    "piflow-tui/dist",
-    "piflow-tui/bin",
-    "piflow-tui/package.json",
-    "src/**/*.py",
-    "pyproject.toml",
-    "README.md"
-  ],
-  "keywords": [
-    "ai",
-    "agent",
-    "coding-agent",
-    "piflow",
-    "tui",
-    "terminal",
-    "pi"
-  ],
-  "dependencies": {
-    "@earendil-works/pi-tui": "^0.85.1",
-    "chalk": "^5.4.1",
-    "marked": "^15.0.7"
+    "build": "npm run build --workspace=@piflow/core && npm run build --workspace=@piflow/runtime && npm run build --workspace=@piflow/server && npm run build --workspace=@piflow/web",
+    "build:backend": "npm run build --workspace=@piflow/core && npm run build --workspace=@piflow/runtime && npm run build --workspace=@piflow/server",
+    "build:web": "npm run build --workspace=@piflow/web",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -b packages/core packages/runtime packages/server && npm run typecheck --workspace=@piflow/web",
+    "ui": "node packages/server/dist/cli.js ui",
+    "dev:ui": "tsx packages/server/src/cli.ts ui",
+    "dev:web": "npm run dev --workspace=@piflow/web"
   },
   "devDependencies": {
     "@types/node": "^22.13.10",
-    "typescript": "^5.8.2"
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2",
+    "vitest": "^3.0.9"
   }
 }

@@ -1,0 +1,23 @@
+{
+  "name": "@piflow/server",
+  "version": "0.2.0",
+  "type": "module",
+  "description": "In-process secure local HTTP + resumable SSE server and CLI for Piflow Harness",
+  "bin": {
+    "piflow": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@piflow/core": "*",
+    "@piflow/runtime": "*"
+  }
+}

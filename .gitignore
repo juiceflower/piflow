@@ -1,42 +1,37 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+*.tsbuildinfo
+*.tgz
+coverage/
+
+# Local runtime & secrets
 .env
+.env.*
+!.env.example
+.piflow/
+
+# Legacy Python virtualenvs / caches (if present locally)
 .venv/
 __pycache__/
 .pytest_cache/
 .pytest_tmp/
-.coverage
-htmlcov/
-.piflow/
 .ruff_cache/
 
-# 本地工具配置（Claude Code / Codex / Superpowers / MCP / Pi）
-node_modules/
-dist/
-*.tgz
-packages/
+# Local IDE & agent configs
 .claude/
 .codex/
 .superpowers/
 .pi/
-.pi-glla/
 .agents/
 .mcp.json
 skills-lock.json
-
-# 本地私有文档（不上传远程 GitHub）
 CLAUDE.md
 AGENTS.md
 docs/superpowers/
 docs/archive/
+.worktrees/
 
-# 评测临时运行日志与 PID 状态文件
+# Logs
 *.log
 *.pid
-*.flag
-jobs/
-piflow-eval/jobs/
-piflow-eval/results/active_task_locks/
-piflow-eval/cache/
-.worktrees/
-.worktrees
-
-

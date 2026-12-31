@@ -1,0 +1,25 @@
+{
+  "name": "@piflow/runtime",
+  "version": "0.2.0",
+  "type": "module",
+  "description": "Built-in Piflow plugins: workspace tools with structured diff, per-file mutex, declarative HITL permission gate, skills, and LLM adapters",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.39.0",
+    "@piflow/core": "*",
+    "diff": "^7.0.0",
+    "openai": "^4.91.1"
+  },
+  "devDependencies": {
+    "@types/diff": "^7.0.2"
+  }
+}

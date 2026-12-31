@@ -1,0 +1,161 @@
+import type { ModelCatalogItem } from "@piflow/core";
+
+/**
+ * 2026 Active Flagship & Coding Model Catalog across DeepSeek, Anthropic,
+ * OpenAI, Google Gemini, OpenRouter, and local Ollama endpoints.
+ */
+export const MODEL_CATALOG: ModelCatalogItem[] = [
+  // ── DeepSeek (V4 / V4.1 Generation) ──
+  {
+    id: "deepseek-flash",
+    provider: "deepseek",
+    name: "DeepSeek V4.1 Flash",
+    contextWindow: 1_000_000,
+    reasoning: true,
+    inputPricePer1M: 0.25,
+    cacheReadPricePer1M: 0.05,
+    outputPricePer1M: 1.0,
+  },
+  {
+    id: "deepseek-v4-pro",
+    provider: "deepseek",
+    name: "DeepSeek V4 Pro",
+    contextWindow: 1_000_000,
+    reasoning: true,
+    inputPricePer1M: 0.6,
+    cacheReadPricePer1M: 0.15,
+    outputPricePer1M: 2.4,
+  },
+
+  // ── Anthropic (Claude 4.6 / 4.5 Generation) ──
+  {
+    id: "claude-opus-4-6",
+    provider: "anthropic",
+    name: "Claude Opus 4.6",
+    contextWindow: 200_000,
+    reasoning: true,
+    inputPricePer1M: 15.0,
+    cacheReadPricePer1M: 1.5,
+    outputPricePer1M: 75.0,
+  },
+  {
+    id: "claude-sonnet-4-6",
+    provider: "anthropic",
+    name: "Claude Sonnet 4.6",
+    contextWindow: 200_000,
+    reasoning: true,
+    inputPricePer1M: 3.0,
+    cacheReadPricePer1M: 0.3,
+    outputPricePer1M: 15.0,
+  },
+  {
+    id: "claude-haiku-4-5",
+    provider: "anthropic",
+    name: "Claude Haiku 4.5",
+    contextWindow: 200_000,
+    reasoning: true,
+    inputPricePer1M: 0.8,
+    cacheReadPricePer1M: 0.08,
+    outputPricePer1M: 4.0,
+  },
+
+  // ── OpenAI (GPT-5.x & GPT-6 Generation) ──
+  {
+    id: "gpt-6.3-astra",
+    provider: "openai",
+    name: "GPT-6.3 Astra",
+    contextWindow: 400_000,
+    reasoning: true,
+    inputPricePer1M: 5.0,
+    cacheReadPricePer1M: 1.25,
+    outputPricePer1M: 20.0,
+  },
+  {
+    id: "gpt-6-sol",
+    provider: "openai",
+    name: "GPT-6 Sol",
+    contextWindow: 256_000,
+    reasoning: true,
+    inputPricePer1M: 2.0,
+    cacheReadPricePer1M: 0.5,
+    outputPricePer1M: 8.0,
+  },
+  {
+    id: "gpt-5.4",
+    provider: "openai",
+    name: "GPT-5.4",
+    contextWindow: 256_000,
+    reasoning: true,
+    inputPricePer1M: 2.0,
+    cacheReadPricePer1M: 0.5,
+    outputPricePer1M: 8.0,
+  },
+  {
+    id: "gpt-5.2",
+    provider: "openai",
+    name: "GPT-5.2",
+    contextWindow: 256_000,
+    reasoning: true,
+    inputPricePer1M: 1.75,
+    cacheReadPricePer1M: 0.44,
+    outputPricePer1M: 7.0,
+  },
+
+  // ── Google Gemini (Gemini 4 & 3.8 Flash via OpenAI-compatible endpoint) ──
+  {
+    id: "gemini-4-neon",
+    provider: "gemini",
+    name: "Gemini 4 Neon",
+    contextWindow: 1_000_000,
+    reasoning: true,
+    inputPricePer1M: 1.5,
+    cacheReadPricePer1M: 0.35,
+    outputPricePer1M: 6.0,
+  },
+  {
+    id: "gemini-4-carbon",
+    provider: "gemini",
+    name: "Gemini 4 Carbon",
+    contextWindow: 1_000_000,
+    reasoning: true,
+    inputPricePer1M: 2.5,
+    cacheReadPricePer1M: 0.6,
+    outputPricePer1M: 10.0,
+  },
+  {
+    id: "gemini-3.8-flash",
+    provider: "gemini",
+    name: "Gemini 3.8 Flash",
+    contextWindow: 1_000_000,
+    reasoning: true,
+    inputPricePer1M: 0.3,
+    cacheReadPricePer1M: 0.075,
+    outputPricePer1M: 1.2,
+  },
+  {
+    id: "gemini-3.5-flash-lite",
+    provider: "gemini",
+    name: "Gemini 3.5 Flash-Lite",
+    contextWindow: 1_000_000,
+    reasoning: false,
+    inputPricePer1M: 0.1,
+    cacheReadPricePer1M: 0.025,
+    outputPricePer1M: 0.4,
+  },
+
+  // ── OpenRouter / Local Ollama Presets ──
+  {
+    id: "anthropic/claude-sonnet-4-6",
+    provider: "openrouter",
+    name: "OpenRouter · Claude Sonnet 4.6",
+    contextWindow: 200_000,
+    reasoning: true,
+  },
+  {
+    id: "qwen3-coder:32b",
+    provider: "ollama",
+    name: "Ollama · Qwen3 Coder 32B (Local)",
+    contextWindow: 128_000,
+    reasoning: true,
+  },
+];

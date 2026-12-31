@@ -1,0 +1,24 @@
+{
+  "name": "@piflow/core",
+  "version": "0.2.0",
+  "type": "module",
+  "description": "Minimalist plugin-first TypeScript AI agent microkernel, session DAG, prompt assembler, and layered settings engine",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./types": {
+      "types": "./dist/types.d.ts",
+      "import": "./dist/types.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "^3.24.2",
+    "zod-to-json-schema": "^3.24.3"
+  }
+}
